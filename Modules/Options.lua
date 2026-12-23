@@ -1,0 +1,130 @@
+local addonName = "RaidUI"
+local RaidUI = _G[addonName]
+
+local function getOption(info)
+	return RaidUI.db.profile[info[#info]]
+end
+
+local function setOption(info, value)
+	RaidUI.db.profile[info[#info]] = value
+	RaidUI:Refresh()
+end
+
+local options = {
+	type = "group",
+	name = addonName,
+	get = getOption,
+	set = setOption,
+	args = {
+		enabled = {
+			type = "toggle",
+			name = "Enable unit frames",
+			order = 1,
+			set = function(_, value)
+				RaidUI.db.profile.enabled = value
+				RaidUI:UpdateHeaders()
+			end,
+		},
+		width = {
+			type = "range",
+			name = "Frame width",
+			min = 70,
+			max = 240,
+			step = 1,
+			order = 2,
+		},
+		height = {
+			type = "range",
+			name = "Frame height",
+			min = 24,
+			max = 80,
+			step = 1,
+			order = 3,
+		},
+		spacing = {
+			type = "range",
+			name = "Frame spacing",
+			min = 0,
+			max = 20,
+			step = 1,
+			order = 4,
+		},
+		growth = {
+			type = "select",
+			name = "Vertical growth",
+			values = { DOWN = "Down", UP = "Up" },
+			order = 5,
+		},
+		texture = {
+			type = "select",
+			name = "Statusbar texture",
+			dialogControl = "LSM30_Statusbar",
+			values = function()
+				return LibStub("LibSharedMedia-3.0"):HashTable("statusbar")
+			end,
+			order = 6,
+		},
+		font = {
+			type = "select",
+			name = "Font",
+			dialogControl = "LSM30_Font",
+			values = function()
+				return LibStub("LibSharedMedia-3.0"):HashTable("font")
+			end,
+			order = 7,
+		},
+		fontSize = {
+			type = "range",
+			name = "Font size",
+			min = 7,
+			max = 18,
+			step = 1,
+			order = 8,
+		},
+		rangeSpell = {
+			type = "input",
+			name = "40-yard range spell",
+			desc = "Enter a learned spell with a 40-yard range for range fading.",
+			order = 9,
+		},
+		minimap = {
+			type = "group",
+			name = "Minimap icon",
+			inline = true,
+			order = 10,
+			args = {
+				hide = {
+					type = "toggle",
+					name = "Hide minimap icon",
+					get = function()
+						return RaidUI.db.profile.minimap.hide
+					end,
+					set = function(_, value)
+						RaidUI.db.profile.minimap.hide = value
+						local icon = LibStub("LibDBIcon-1.0")
+						if value then
+							icon:Hide(addonName)
+						else
+							icon:Show(addonName)
+						end
+					end,
+				},
+			},
+		},
+	},
+}
+
+function RaidUI:CreateOptions()
+	if self.optionsRegistered then
+		return
+	end
+	self.optionsRegistered = true
+
+	local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
+	LibStub("LibDualSpec-1.0"):EnhanceOptions(profiles, self.db)
+	profiles.order = 11
+	options.args.profiles = profiles
+
+	LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName, options)
+	LibStub("AceConfigDialog-3.0"):AddToBlizOptions(addonName, addonName)
+end
