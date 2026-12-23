@@ -31,10 +31,63 @@ local options = {
 						RaidUI:UpdateHeaders()
 					end,
 				},
+				unlockFrames = {
+					type = "toggle",
+					name = "Unlock frames",
+					desc = "Show a draggable anchor for the party and raid frames.",
+					order = 2,
+				},
+				testMode = {
+					type = "toggle",
+					name = "Test mode (25 players)",
+					desc = "Preview a 25-player grid while you are not grouped.",
+					order = 3,
+				},
+				maxColumns = {
+					type = "range",
+					name = "Max Columns",
+					min = 1,
+					max = 8,
+					step = 1,
+					order = 4,
+				},
+				unitsPerColumn = {
+					type = "range",
+					name = "Units Per Column",
+					min = 1,
+					max = 40,
+					step = 1,
+					order = 5,
+				},
+				horizontalSpacing = {
+					type = "range",
+					name = "Horizontal spacing",
+					min = 0,
+					max = 40,
+					step = 1,
+					order = 6,
+				},
+				verticalSpacing = {
+					type = "range",
+					name = "Vertical spacing",
+					min = 0,
+					max = 40,
+					step = 1,
+					order = 7,
+				},
+				growthDirection = {
+					type = "select",
+					name = "Growth direction",
+					values = {
+						DOWN_RIGHT = "Down then right",
+						RIGHT_DOWN = "Right then down",
+					},
+					order = 8,
+				},
 				showPowerBar = {
 					type = "toggle",
 					name = "Show Power Bar",
-					order = 2,
+					order = 9,
 				},
 				width = {
 					type = "range",
@@ -42,7 +95,7 @@ local options = {
 					min = 70,
 					max = 240,
 					step = 1,
-					order = 3,
+					order = 10,
 				},
 				height = {
 					type = "range",
@@ -50,21 +103,7 @@ local options = {
 					min = 24,
 					max = 80,
 					step = 1,
-					order = 4,
-				},
-				spacing = {
-					type = "range",
-					name = "Frame spacing",
-					min = 0,
-					max = 20,
-					step = 1,
-					order = 5,
-				},
-				growth = {
-					type = "select",
-					name = "Vertical growth",
-					values = { DOWN = "Down", UP = "Up" },
-					order = 6,
+					order = 11,
 				},
 				healthFormat = {
 					type = "select",
@@ -75,7 +114,7 @@ local options = {
 						current = "Current",
 						hidden = "Hidden",
 					},
-					order = 7,
+					order = 12,
 				},
 				healthColorMode = {
 					type = "select",
@@ -85,7 +124,7 @@ local options = {
 						["class-red"] = "Red - Orange - Class color",
 						["green-red"] = "Red - Orange - Green",
 					},
-					order = 8,
+					order = 13,
 				},
 				texture = {
 					type = "select",
@@ -94,7 +133,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("statusbar")
 					end,
-					order = 9,
+					order = 14,
 				},
 				font = {
 					type = "select",
@@ -103,7 +142,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("font")
 					end,
-					order = 10,
+					order = 15,
 				},
 				fontSize = {
 					type = "range",
@@ -111,19 +150,19 @@ local options = {
 					min = 7,
 					max = 18,
 					step = 1,
-					order = 11,
+					order = 16,
 				},
 				rangeSpell = {
 					type = "input",
 					name = "40-yard range spell",
 					desc = "Enter a learned spell with a 40-yard range for range fading.",
-					order = 12,
+					order = 17,
 				},
 				minimap = {
 					type = "group",
 					name = "Minimap icon",
 					inline = true,
-					order = 13,
+					order = 18,
 					args = {
 						hide = {
 							type = "toggle",

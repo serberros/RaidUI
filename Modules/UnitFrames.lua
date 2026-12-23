@@ -7,6 +7,11 @@ local powerBarColors = PowerBarColor
 local defaultHealthColor = { r = 0.18, g = 0.68, b = 0.24 }
 local childFrames = {}
 local wipeTable = wipe
+local previewHealthPercentages = { 100, 84, 68, 51, 35, 18 }
+local previewClasses = {
+	"WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
+	"DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "MONK",
+}
 
 local function getHealthGradientColor(healthRatio, targetR, targetG, targetB)
 	if healthRatio <= 0.5 then
@@ -18,6 +23,15 @@ local function getHealthGradientColor(healthRatio, targetR, targetG, targetB)
 	return 1 + (targetR - 1) * targetRatio,
 		0.5 + (targetG - 0.5) * targetRatio,
 		targetB * targetRatio
+end
+
+local function getHealthColor(mode, healthRatio, classColor)
+	if mode == "class-red" or mode == "gradient" then
+		return getHealthGradientColor(healthRatio, classColor.r, classColor.g, classColor.b)
+	elseif mode == "green-red" then
+		return getHealthGradientColor(healthRatio, 0, 1, 0)
+	end
+	return classColor.r, classColor.g, classColor.b
 end
 
 local backdrop = {
@@ -61,6 +75,20 @@ local function updateFrameAlpha(frame)
 	end
 end
 
+local function updatePowerVisibility(frame, showPower)
+	if frame.powerVisible ~= showPower then
+		frame.powerVisible = showPower
+		frame.power:SetAlpha(showPower and 1 or 0)
+	end
+
+	if frame.powerLayoutVisible ~= showPower and not InCombatLockdown() then
+		frame.powerLayoutVisible = showPower
+		frame.health:ClearAllPoints()
+		frame.health:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
+		frame.health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, showPower and 5 or 1)
+	end
+end
+
 local function createStatusBar(parent, layer)
 	local bar = CreateFrame("StatusBar", nil, parent)
 	bar:SetMinMaxValues(0, 1)
@@ -83,18 +111,20 @@ function RaidUI:ConfigureUnitFrame(frame)
 	frame:SetBackdrop(backdrop)
 	frame:SetBackdropColor(0.06, 0.06, 0.06, 1)
 	frame:SetBackdropBorderColor(0, 0, 0, 1)
-	frame:RegisterForClicks("AnyUp")
-	frame:RegisterEvent("UNIT_HEALTH")
-	frame:RegisterEvent("UNIT_MAXHEALTH")
-	frame:RegisterEvent("UNIT_POWER")
-	frame:RegisterEvent("UNIT_MAXPOWER")
-	frame:RegisterEvent("UNIT_DISPLAYPOWER")
-	frame:RegisterEvent("UNIT_CONNECTION")
-	frame:RegisterEvent("UNIT_FLAGS")
-	frame:RegisterEvent("UNIT_NAME_UPDATE")
-	frame:RegisterEvent("UNIT_HEAL_PREDICTION")
-	frame:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
-	frame:RegisterEvent("UNIT_AURA")
+	if not frame.raidUIPreview then
+		frame:RegisterForClicks("AnyUp")
+		frame:RegisterEvent("UNIT_HEALTH")
+		frame:RegisterEvent("UNIT_MAXHEALTH")
+		frame:RegisterEvent("UNIT_POWER")
+		frame:RegisterEvent("UNIT_MAXPOWER")
+		frame:RegisterEvent("UNIT_DISPLAYPOWER")
+		frame:RegisterEvent("UNIT_CONNECTION")
+		frame:RegisterEvent("UNIT_FLAGS")
+		frame:RegisterEvent("UNIT_NAME_UPDATE")
+		frame:RegisterEvent("UNIT_HEAL_PREDICTION")
+		frame:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
+		frame:RegisterEvent("UNIT_AURA")
+	end
 
 	frame.health = createStatusBar(frame, 1)
 	frame.health:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
@@ -169,6 +199,10 @@ function RaidUI:UpdateUnitFrame(frame)
 	if not frame.raidUIConfigured then
 		return
 	end
+	if frame.raidUIPreview then
+		self:UpdatePreviewUnitFrame(frame)
+		return
+	end
 	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
 		frame.nameText:SetText("")
@@ -202,13 +236,7 @@ function RaidUI:UpdateUnitFrame(frame)
 	local power = UnitPower(unit, powerType) or 0
 	local maxPower = UnitPowerMax(unit, powerType) or 0
 	local showPower = self.db.profile.showPowerBar ~= false and maxPower > 0
-	if frame.powerVisible ~= showPower then
-		frame.powerVisible = showPower
-		frame.power:SetAlpha(showPower and 1 or 0)
-		frame.health:ClearAllPoints()
-		frame.health:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
-		frame.health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, showPower and 5 or 1)
-	end
+	updatePowerVisibility(frame, showPower)
 
 	if maxPower > 0 then
 		frame.power:SetMinMaxValues(0, maxPower)
@@ -224,17 +252,14 @@ function RaidUI:UpdateUnitFrame(frame)
 	if unavailable then
 		frame.health:SetStatusBarColor(0.45, 0.45, 0.45, 1)
 		frame.power:SetStatusBarColor(0.45, 0.45, 0.45, 1)
-	elseif self.db.profile.healthColorMode == "class-red"
-		or self.db.profile.healthColorMode == "gradient" then
-		local healthRatio = math.min(1, math.max(0, health / maxHealth))
-		local red, green, blue = getHealthGradientColor(healthRatio, classColor.r, classColor.g, classColor.b)
-		frame.health:SetStatusBarColor(red, green, blue, 1)
-	elseif self.db.profile.healthColorMode == "green-red" then
-		local healthRatio = math.min(1, math.max(0, health / maxHealth))
-		local red, green, blue = getHealthGradientColor(healthRatio, 0, 1, 0)
-		frame.health:SetStatusBarColor(red, green, blue, 1)
 	else
-		frame.health:SetStatusBarColor(classColor.r, classColor.g, classColor.b, 1)
+		local healthRatio = math.min(1, math.max(0, health / maxHealth))
+		local healthRed, healthGreen, healthBlue = getHealthColor(
+			self.db.profile.healthColorMode,
+			healthRatio,
+			classColor
+		)
+		frame.health:SetStatusBarColor(healthRed, healthGreen, healthBlue, 1)
 		if powerColor then
 			frame.power:SetStatusBarColor(powerColor.r, powerColor.g, powerColor.b, 1)
 		else
@@ -284,6 +309,44 @@ function RaidUI:UpdateUnitFrame(frame)
 	frame.nameText:SetText(name)
 end
 
+function RaidUI:UpdatePreviewUnitFrame(frame)
+	local index = frame.raidUIPreviewIndex
+	local percentage = previewHealthPercentages[(index - 1) % #previewHealthPercentages + 1]
+	local maxHealth = 200000 + index * 10000
+	local health = maxHealth * percentage / 100
+	frame.health:SetMinMaxValues(0, maxHealth)
+	frame.health:SetValue(health)
+
+	local profile = self.db.profile
+	local showPower = profile.showPowerBar ~= false
+	updatePowerVisibility(frame, showPower)
+	frame.power:SetMinMaxValues(0, 100)
+	frame.power:SetValue((index * 17) % 101)
+
+	local class = RAID_CLASS_COLORS and RAID_CLASS_COLORS[previewClasses[(index - 1) % #previewClasses + 1]]
+		or defaultHealthColor
+	local red, green, blue = getHealthColor(profile.healthColorMode, percentage / 100, class)
+	frame.health:SetStatusBarColor(red, green, blue, 1)
+	local manaColor = powerBarColors and (powerBarColors.MANA or powerBarColors[0])
+	if manaColor then
+		frame.power:SetStatusBarColor(manaColor.r, manaColor.g, manaColor.b, 1)
+	end
+
+	if profile.healthFormat == "current" then
+		frame.healthText:SetText(formatCompactNumber(health))
+	elseif profile.healthFormat == "missing" then
+		frame.healthText:SetText(formatCompactNumber(-(maxHealth - health)))
+	elseif profile.healthFormat == "hidden" then
+		frame.healthText:SetText("")
+	else
+		frame.healthText:SetText(percentage .. "%")
+	end
+	frame.nameText:SetText("Player " .. index)
+	frame.incomingHeals:SetValue(0)
+	frame.absorbs:SetValue(0)
+	frame:SetAlpha(1)
+end
+
 function RaidUI:UpdateUnitRange(frame, elapsed)
 	frame.rangeElapsed = (frame.rangeElapsed or 0) + elapsed
 	if frame.rangeElapsed < 0.2 then
@@ -323,6 +386,124 @@ function RaidUI:UpdateAllUnitFrames()
 		updateHeaderUnitFrames(self, self.partyHeader)
 		updateHeaderUnitFrames(self, self.raidHeader)
 	end
+	if self.testFrames then
+		for index = 1, #self.testFrames do
+			self:UpdateUnitFrame(self.testFrames[index])
+		end
+	end
+end
+
+function RaidUI:CreateAnchor()
+	if self.anchor then
+		return
+	end
+
+	local anchor = CreateFrame("Frame", "RaidUIAnchor", UIParent)
+	self.anchor = anchor
+	anchor:SetSize(120, 22)
+	anchor:SetFrameStrata("DIALOG")
+	anchor:SetMovable(true)
+	anchor:SetClampedToScreen(true)
+	anchor:EnableMouse(true)
+	anchor:RegisterForDrag("LeftButton")
+	anchor:SetBackdrop(backdrop)
+	anchor:SetBackdropColor(0.08, 0.08, 0.08, 0.9)
+	anchor:SetBackdropBorderColor(0.9, 0.75, 0.2, 1)
+
+	anchor.label = anchor:CreateFontString(nil, "OVERLAY")
+	anchor.label:SetAllPoints(anchor)
+	anchor.label:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
+	anchor.label:SetText("RaidUI - Drag")
+
+	anchor:SetScript("OnDragStart", function(frame)
+		if not InCombatLockdown() and self.db.profile.unlockFrames then
+			frame:StartMoving()
+		end
+	end)
+	anchor:SetScript("OnDragStop", function(frame)
+		frame:StopMovingOrSizing()
+		if InCombatLockdown() then
+			return
+		end
+		local point, _, _, x, y = frame:GetPoint(1)
+		local position = self.db.profile.anchor
+		position.point = point or "CENTER"
+		position.x = x or 0
+		position.y = y or 0
+	end)
+
+	local position = self.db.profile.anchor
+	anchor:SetPoint(position.point or "CENTER", UIParent, position.point or "CENTER", position.x or -220, position.y or 0)
+	if self.db.profile.unlockFrames then
+		anchor:Show()
+	else
+		anchor:Hide()
+	end
+end
+
+function RaidUI:CreateTestFrames()
+	if self.testFrames then
+		return
+	end
+
+	self.testFrames = {}
+	self.testContainer = CreateFrame("Frame", "RaidUITestFrames", UIParent)
+	self.testContainer:SetPoint("TOPLEFT", self.anchor, "BOTTOMLEFT", 0, -4)
+	self.testContainer:SetFrameStrata("MEDIUM")
+
+	for index = 1, 25 do
+		local frame = CreateFrame("Frame", nil, self.testContainer)
+		frame.raidUIPreview = true
+		frame.raidUIPreviewIndex = index
+		self.testFrames[index] = frame
+		self:ConfigureUnitFrame(frame)
+	end
+end
+
+function RaidUI:LayoutTestFrames()
+	if not self.testFrames then
+		return
+	end
+
+	local profile = self.db.profile
+	local maxColumns = math.max(1, math.min(8, profile.maxColumns or 8))
+	local unitsPerColumn = math.max(1, math.min(40, profile.unitsPerColumn or 5))
+	for index = 1, #self.testFrames do
+		local frame = self.testFrames[index]
+		local column, row
+		if profile.growthDirection == "RIGHT_DOWN" then
+			column = (index - 1) % maxColumns
+			row = math.floor((index - 1) / maxColumns)
+		else
+			local columnIndex = math.floor((index - 1) / unitsPerColumn)
+			column = columnIndex % maxColumns
+			row = math.floor(columnIndex / maxColumns) * unitsPerColumn + (index - 1) % unitsPerColumn
+		end
+		frame:ClearAllPoints()
+		frame:SetSize(profile.width, profile.height)
+		frame:SetPoint(
+			"TOPLEFT",
+			self.testContainer,
+			"TOPLEFT",
+			column * (profile.width + (profile.horizontalSpacing or 4)),
+			-row * (profile.height + (profile.verticalSpacing or 4))
+		)
+	end
+end
+
+function RaidUI:UpdateTestMode(inGroup)
+	local profile = self.db.profile
+	local showPreview = profile.enabled and profile.testMode and not inGroup
+	if showPreview then
+		self:CreateTestFrames()
+		self:LayoutTestFrames()
+		self.testContainer:Show()
+	else
+		if self.testContainer then
+			self.testContainer:Hide()
+		end
+	end
+	return showPreview
 end
 
 function RaidUI:UpdateHeaders()
@@ -332,29 +513,38 @@ function RaidUI:UpdateHeaders()
 	end
 
 	local profile = self.db.profile
-	local growthY = profile.growth == "UP" and "UP" or "DOWN"
-	local yOffset = growthY == "UP" and profile.spacing or -profile.spacing
+	local horizontalSpacing = profile.horizontalSpacing or profile.spacing or 4
+	local verticalSpacing = profile.verticalSpacing or profile.spacing or 4
+	local growthDirection = profile.growthDirection or "DOWN_RIGHT"
+	local inGroup = GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0
+	local showPreview = self:UpdateTestMode(inGroup)
+	if profile.unlockFrames then
+		self.anchor:Show()
+	else
+		self.anchor:Hide()
+	end
+
 	for index = 1, 2 do
 		local header = index == 1 and self.partyHeader or self.raidHeader
-		header:SetAttribute("point", "TOP")
-		header:SetAttribute("xOffset", 0)
-		header:SetAttribute("yOffset", yOffset)
-		header:SetAttribute("columnAnchorPoint", "LEFT")
-		header:SetAttribute("columnSpacing", profile.spacing)
-		header:SetAttribute("unitsPerColumn", 5)
-		header:SetAttribute("maxColumns", index == 1 and 1 or 8)
+		header:SetAttribute("point", "TOPLEFT")
+		header:SetAttribute("maxColumns", math.max(1, math.min(8, profile.maxColumns or 8)))
+		header:SetAttribute("unitsPerColumn", math.max(1, math.min(40, profile.unitsPerColumn or 5)))
+		header:SetAttribute("columnSpacing", growthDirection == "RIGHT_DOWN" and verticalSpacing or horizontalSpacing)
+		header:SetAttribute("xOffset", growthDirection == "RIGHT_DOWN" and horizontalSpacing or 0)
+		header:SetAttribute("yOffset", growthDirection == "RIGHT_DOWN" and 0 or -verticalSpacing)
 		header:SetAttribute("groupBy", "GROUP")
 		header:SetAttribute("groupingOrder", "1,2,3,4,5,6,7,8")
 		header:SetAttribute("sortMethod", "INDEX")
 		header:SetAttribute("groupFilter", "1,2,3,4,5,6,7,8")
-		header:SetAttribute("showParty", index == 1 and true or false)
-		header:SetAttribute("showRaid", index == 2 and true or false)
-		header:SetAttribute("showPlayer", true)
-		header:SetAttribute("showSolo", index == 1 and true or false)
+		header:SetAttribute("columnAnchorPoint", growthDirection == "RIGHT_DOWN" and "TOP" or "LEFT")
+		header:SetAttribute("showParty", index == 1 and not showPreview or false)
+		header:SetAttribute("showRaid", index == 2 and not showPreview or false)
+		header:SetAttribute("showPlayer", not showPreview)
+		header:SetAttribute("showSolo", index == 1 and not showPreview or false)
 		header:SetAttribute("showPartyPets", false)
 		header:SetAttribute("showRaidPets", false)
 		header:SetAttribute("template", "RaidUIUnitButtonTemplate")
-		if profile.enabled then
+		if profile.enabled and not showPreview then
 			header:Show()
 		else
 			header:Hide()
@@ -372,9 +562,10 @@ function RaidUI:CreateUnitFrames()
 		return
 	end
 
+	self:CreateAnchor()
 	self.partyHeader = CreateFrame("Frame", "RaidUIPartyHeader", UIParent, "SecureGroupHeaderTemplate")
-	self.partyHeader:SetPoint("CENTER", UIParent, "CENTER", -220, 0)
+	self.partyHeader:SetPoint("TOPLEFT", self.anchor, "BOTTOMLEFT", 0, -4)
 	self.raidHeader = CreateFrame("Frame", "RaidUIRaidHeader", UIParent, "SecureGroupHeaderTemplate")
-	self.raidHeader:SetPoint("CENTER", UIParent, "CENTER", -220, 0)
+	self.raidHeader:SetPoint("TOPLEFT", self.anchor, "BOTTOMLEFT", 0, -4)
 	self:UpdateHeaders()
 end
