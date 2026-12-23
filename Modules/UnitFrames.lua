@@ -435,7 +435,8 @@ function RaidUI:CreateAnchor()
 	anchor.label:SetText("RaidUI - Drag")
 
 	anchor:SetScript("OnDragStart", function(frame)
-		if not InCombatLockdown() and self.db.profile.unlockFrames then
+		local profile = self.db.profile
+		if not InCombatLockdown() and profile.enabled and profile.unlockFrames then
 			frame:StartMoving()
 		end
 	end)
@@ -453,7 +454,7 @@ function RaidUI:CreateAnchor()
 
 	local position = self.db.profile.anchor
 	anchor:SetPoint(position.point or "CENTER", UIParent, position.point or "CENTER", position.x or -220, position.y or 0)
-	if self.db.profile.unlockFrames then
+	if self.db.profile.enabled and self.db.profile.unlockFrames then
 		anchor:Show()
 	else
 		anchor:Hide()
@@ -539,7 +540,7 @@ function RaidUI:UpdateHeaders()
 	local growthDirection = profile.growthDirection or "DOWN_RIGHT"
 	local inGroup = isPlayerGrouped()
 	local showPreview = self:UpdateTestMode(inGroup)
-	if profile.unlockFrames then
+	if profile.enabled and profile.unlockFrames then
 		self.anchor:Show()
 	else
 		self.anchor:Hide()
