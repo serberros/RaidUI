@@ -107,7 +107,7 @@ function RaidUI:UpdateUnitFrame(frame)
 	if not frame.raidUIConfigured then
 		return
 	end
-	local unit = frame.unit
+	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
 		frame.nameText:SetText("")
 		frame.healthText:SetText("")
@@ -166,7 +166,7 @@ function RaidUI:UpdateUnitRange(frame, elapsed)
 	end
 	frame.rangeElapsed = 0
 
-	local unit = frame.unit
+	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
 		frame:SetAlpha(1)
 		return
