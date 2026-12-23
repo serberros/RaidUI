@@ -130,5 +130,5 @@ function RaidUI:CreateOptions()
 
 	local dialog = LibStub("AceConfigDialog-3.0")
 	dialog:AddToBlizOptions(addonName, addonName)
-	dialog:AddToBlizOptions(profileOptionsName, "Profiles", addonName)
+	dialog:AddToBlizOptions(profileOptionsName, addonName .. " Profiles")
 end
