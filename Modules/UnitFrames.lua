@@ -214,7 +214,12 @@ function RaidUI:UpdateUnitFrame(frame)
 		frame.power:SetStatusBarColor(0.45, 0.45, 0.45, 1)
 	elseif self.db.profile.healthColorMode == "gradient" then
 		local healthRatio = math.min(1, math.max(0, health / maxHealth))
-		frame.health:SetStatusBarColor(1 - healthRatio, healthRatio, 0, 1)
+		frame.health:SetStatusBarColor(
+			1 + (classColor.r - 1) * healthRatio,
+			classColor.g * healthRatio,
+			classColor.b * healthRatio,
+			1
+		)
 	else
 		frame.health:SetStatusBarColor(classColor.r, classColor.g, classColor.b, 1)
 		if powerColor then

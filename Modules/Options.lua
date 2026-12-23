@@ -82,7 +82,7 @@ local options = {
 					name = "Health bar color",
 					values = {
 						class = "Class color",
-						gradient = "Green to red by health",
+						gradient = "Class color to red at low health",
 					},
 					order = 8,
 				},
