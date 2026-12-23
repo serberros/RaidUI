@@ -75,6 +75,16 @@ local function updateFrameAlpha(frame)
 	end
 end
 
+local function isPlayerGrouped()
+	if GetNumGroupMembers then
+		return GetNumGroupMembers() > 0
+	end
+
+	local raidMembers = GetNumRaidMembers and GetNumRaidMembers() or 0
+	local partyMembers = GetNumPartyMembers and GetNumPartyMembers() or 0
+	return raidMembers > 0 or partyMembers > 0
+end
+
 local function updatePowerVisibility(frame, showPower)
 	if frame.powerVisible ~= showPower then
 		frame.powerVisible = showPower
@@ -516,7 +526,7 @@ function RaidUI:UpdateHeaders()
 	local horizontalSpacing = profile.horizontalSpacing or profile.spacing or 4
 	local verticalSpacing = profile.verticalSpacing or profile.spacing or 4
 	local growthDirection = profile.growthDirection or "DOWN_RIGHT"
-	local inGroup = GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0
+	local inGroup = isPlayerGrouped()
 	local showPreview = self:UpdateTestMode(inGroup)
 	if profile.unlockFrames then
 		self.anchor:Show()
