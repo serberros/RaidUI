@@ -31,13 +31,18 @@ local options = {
 						RaidUI:UpdateHeaders()
 					end,
 				},
+				showPowerBar = {
+					type = "toggle",
+					name = "Show Power Bar",
+					order = 2,
+				},
 				width = {
 					type = "range",
 					name = "Frame width",
 					min = 70,
 					max = 240,
 					step = 1,
-					order = 2,
+					order = 3,
 				},
 				height = {
 					type = "range",
@@ -45,7 +50,7 @@ local options = {
 					min = 24,
 					max = 80,
 					step = 1,
-					order = 3,
+					order = 4,
 				},
 				spacing = {
 					type = "range",
@@ -53,13 +58,34 @@ local options = {
 					min = 0,
 					max = 20,
 					step = 1,
-					order = 4,
+					order = 5,
 				},
 				growth = {
 					type = "select",
 					name = "Vertical growth",
 					values = { DOWN = "Down", UP = "Up" },
-					order = 5,
+					order = 6,
+				},
+				healthFormat = {
+					type = "select",
+					name = "Health text",
+					values = {
+						percent = "Percent",
+						missing = "Missing",
+						current = "Current",
+						hidden = "Hidden",
+					},
+					order = 7,
+				},
+				healthColorMode = {
+					type = "select",
+					name = "Health bar color",
+					values = {
+						class = "Class color",
+						["class-red"] = "Red - Orange - Class color",
+						["green-red"] = "Red - Orange - Green",
+					},
+					order = 8,
 				},
 				texture = {
 					type = "select",
@@ -68,7 +94,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("statusbar")
 					end,
-					order = 6,
+					order = 9,
 				},
 				font = {
 					type = "select",
@@ -77,7 +103,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("font")
 					end,
-					order = 7,
+					order = 10,
 				},
 				fontSize = {
 					type = "range",
@@ -85,19 +111,19 @@ local options = {
 					min = 7,
 					max = 18,
 					step = 1,
-					order = 8,
+					order = 11,
 				},
 				rangeSpell = {
 					type = "input",
 					name = "40-yard range spell",
 					desc = "Enter a learned spell with a 40-yard range for range fading.",
-					order = 9,
+					order = 12,
 				},
 				minimap = {
 					type = "group",
 					name = "Minimap icon",
 					inline = true,
-					order = 10,
+					order = 13,
 					args = {
 						hide = {
 							type = "toggle",
