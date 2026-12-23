@@ -9,4 +9,5 @@ Libs\embeds.xml
 Core.lua
 Modules\UnitFrames.xml
 Modules\UnitFrames.lua
+Modules\AuraTracker.lua
 Modules\Options.lua

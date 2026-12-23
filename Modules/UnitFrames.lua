@@ -185,6 +185,7 @@ function RaidUI:ConfigureUnitFrame(frame)
 	frame.healthText:SetJustifyH("RIGHT")
 	frame.healthText:SetTextColor(1, 1, 1, 0.9)
 
+	self:CreateAuraIndicators(frame)
 	self:ApplyUnitFrameSettings(frame)
 end
 
@@ -232,6 +233,7 @@ function RaidUI:UpdateUnitFrame(frame)
 		frame.isUnavailable = false
 		frame.isOutOfRange = false
 		updateFrameAlpha(frame)
+		self:UpdateAuras(frame)
 		return
 	end
 
@@ -323,6 +325,7 @@ function RaidUI:UpdateUnitFrame(frame)
 
 	local name = UnitName(unit) or ""
 	frame.nameText:SetText(name)
+	self:UpdateAuras(frame)
 end
 
 function RaidUI:UpdatePreviewUnitFrame(frame)
