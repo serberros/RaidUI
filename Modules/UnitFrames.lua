@@ -1,6 +1,6 @@
 local addonName = "RaidUI"
 local RaidUI = _G[addonName]
-local SpellRange = LibStub("LibSpellRange-1.0")
+local SpellRange = LibStub("SpellRange-1.0")
 local LSM = LibStub("LibSharedMedia-3.0")
 
 local backdrop = {
