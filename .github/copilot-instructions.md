@@ -10,6 +10,7 @@
   - `LibDataBroker-1.1`, `LibDBIcon-1.0`
   - `LibSpellRange-1.0`, `LibCustomGlow-1.0`
 
+
 ## STRICT API Constraints (WoW 5.4.8 Rules)
 1. **NO Retail APIs**: NEVER use `C_UnitAuras`, `C_Spell`, `C_Timer`, `PixelUtil`, `Settings.RegisterCanvasLayoutCategory`, or `BackdropTemplateMixin`. They DO NOT EXIST in 5.4.8.
 2. **Auras**: Use classic `UnitBuff(unit, index, filter)` and `UnitDebuff(unit, index, filter)` loops.
@@ -25,3 +26,5 @@
 1. **Taint Prevention**: NEVER call `SetAttribute`, `Show`, `Hide`, or modify `SecureGroupHeaderTemplate` during `InCombatLockdown()`. Queue updates for `PLAYER_REGEN_ENABLED`.
 2. **Health, Heals & Absorbs**: Use `UnitHealth`, `UnitHealthMax`, `UnitGetIncomingHeals`, and `UnitGetTotalAbsorbs`.
 3. **Zero Garbage**: Reuse tables and frames inside frequent combat events (`UNIT_HEALTH`, `UNIT_AURA`).
+4. **Addon & Repository Naming**: Always detect the root repository/folder name (`<RepoName>`) and use it consistently for `<RepoName>.toc`, `SavedVariables: <RepoName>DB`, `AceAddon:NewAddon("<RepoName>", ...)`, `LibDualSpec-1.0`, and `AceConfig` registration.
+
