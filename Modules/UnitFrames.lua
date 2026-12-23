@@ -465,7 +465,7 @@ function RaidUI:CreateTestFrames()
 	self.testFrames = {}
 	self.testContainer = CreateFrame("Frame", "RaidUITestFrames", UIParent)
 	self.testContainer:SetPoint("TOPLEFT", self.anchor, "BOTTOMLEFT", 0, -4)
-	self.testContainer:SetFrameStrata("MEDIUM")
+	self.testContainer:SetFrameStrata("DIALOG")
 
 	for index = 1, 25 do
 		local frame = CreateFrame("Frame", nil, self.testContainer)
@@ -485,6 +485,7 @@ function RaidUI:LayoutTestFrames()
 	local profile = self.db.profile
 	local maxColumns = math.max(1, math.min(8, profile.maxColumns or 8))
 	local unitsPerColumn = math.max(1, math.min(40, profile.unitsPerColumn or 5))
+	local maxRight, maxBottom = 0, 0
 	for index = 1, #self.testFrames do
 		local frame = self.testFrames[index]
 		local column, row
@@ -496,16 +497,16 @@ function RaidUI:LayoutTestFrames()
 			column = columnIndex % maxColumns
 			row = math.floor(columnIndex / maxColumns) * unitsPerColumn + (index - 1) % unitsPerColumn
 		end
+		local x = column * (profile.width + (profile.horizontalSpacing or 4))
+		local y = -row * (profile.height + (profile.verticalSpacing or 4))
 		frame:ClearAllPoints()
 		frame:SetSize(profile.width, profile.height)
-		frame:SetPoint(
-			"TOPLEFT",
-			self.testContainer,
-			"TOPLEFT",
-			column * (profile.width + (profile.horizontalSpacing or 4)),
-			-row * (profile.height + (profile.verticalSpacing or 4))
-		)
+		frame:SetPoint("TOPLEFT", self.testContainer, "TOPLEFT", x, y)
+		frame:Show()
+		maxRight = math.max(maxRight, x + profile.width)
+		maxBottom = math.max(maxBottom, -y + profile.height)
 	end
+	self.testContainer:SetSize(maxRight, maxBottom)
 end
 
 function RaidUI:UpdateTestMode(inGroup)
