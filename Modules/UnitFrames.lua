@@ -76,8 +76,14 @@ local function updateFrameAlpha(frame)
 end
 
 local function isPlayerGrouped()
+	if IsInRaid and IsInRaid() then
+		return true
+	end
+	if IsInGroup then
+		return IsInGroup()
+	end
 	if GetNumGroupMembers then
-		return GetNumGroupMembers() > 0
+		return GetNumGroupMembers() > 1
 	end
 
 	local raidMembers = GetNumRaidMembers and GetNumRaidMembers() or 0
