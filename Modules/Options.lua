@@ -82,8 +82,8 @@ local options = {
 					name = "Health bar color",
 					values = {
 						class = "Class color",
-						["class-red"] = "Class color to red",
-						["green-red"] = "Green to red",
+						["class-red"] = "Red - Orange - Class color",
+						["green-red"] = "Red - Orange - Green",
 					},
 					order = 8,
 				},

@@ -8,6 +8,18 @@ local defaultHealthColor = { r = 0.18, g = 0.68, b = 0.24 }
 local childFrames = {}
 local wipeTable = wipe
 
+local function getHealthGradientColor(healthRatio, targetR, targetG, targetB)
+	if healthRatio <= 0.5 then
+		local orangeRatio = healthRatio * 2
+		return 1, 0.5 * orangeRatio, 0
+	end
+
+	local targetRatio = (healthRatio - 0.5) * 2
+	return 1 + (targetR - 1) * targetRatio,
+		0.5 + (targetG - 0.5) * targetRatio,
+		targetB * targetRatio
+end
+
 local backdrop = {
 	bgFile = "Interface\\Buttons\\WHITE8X8",
 	edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -215,15 +227,12 @@ function RaidUI:UpdateUnitFrame(frame)
 	elseif self.db.profile.healthColorMode == "class-red"
 		or self.db.profile.healthColorMode == "gradient" then
 		local healthRatio = math.min(1, math.max(0, health / maxHealth))
-		frame.health:SetStatusBarColor(
-			1 + (classColor.r - 1) * healthRatio,
-			classColor.g * healthRatio,
-			classColor.b * healthRatio,
-			1
-		)
+		local red, green, blue = getHealthGradientColor(healthRatio, classColor.r, classColor.g, classColor.b)
+		frame.health:SetStatusBarColor(red, green, blue, 1)
 	elseif self.db.profile.healthColorMode == "green-red" then
 		local healthRatio = math.min(1, math.max(0, health / maxHealth))
-		frame.health:SetStatusBarColor(1 - healthRatio, healthRatio, 0, 1)
+		local red, green, blue = getHealthGradientColor(healthRatio, 0, 1, 0)
+		frame.health:SetStatusBarColor(red, green, blue, 1)
 	else
 		frame.health:SetStatusBarColor(classColor.r, classColor.g, classColor.b, 1)
 		if powerColor then
