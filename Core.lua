@@ -22,6 +22,7 @@ local defaults = {
 function RaidUI:OnInitialize()
 	self.db = LibStub("AceDB-3.0"):New("RaidUIDB", defaults, true)
 	LibStub("LibDualSpec-1.0"):EnhanceDatabase(self.db, addonName)
+	self:CreateOptions()
 
 	local broker = LibStub("LibDataBroker-1.1"):NewDataObject(addonName, {
 		type = "launcher",
@@ -47,7 +48,6 @@ end
 
 function RaidUI:OnEnable()
 	self:CreateUnitFrames()
-	self:CreateOptions()
 	self:Refresh()
 end
 
