@@ -77,6 +77,15 @@ local options = {
 					},
 					order = 7,
 				},
+				healthColorMode = {
+					type = "select",
+					name = "Health bar color",
+					values = {
+						class = "Class color",
+						gradient = "Green to red by health",
+					},
+					order = 8,
+				},
 				texture = {
 					type = "select",
 					name = "Statusbar texture",
@@ -84,7 +93,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("statusbar")
 					end,
-					order = 8,
+					order = 9,
 				},
 				font = {
 					type = "select",
@@ -93,7 +102,7 @@ local options = {
 					values = function()
 						return LibStub("LibSharedMedia-3.0"):HashTable("font")
 					end,
-					order = 9,
+					order = 10,
 				},
 				fontSize = {
 					type = "range",
@@ -101,19 +110,19 @@ local options = {
 					min = 7,
 					max = 18,
 					step = 1,
-					order = 10,
+					order = 11,
 				},
 				rangeSpell = {
 					type = "input",
 					name = "40-yard range spell",
 					desc = "Enter a learned spell with a 40-yard range for range fading.",
-					order = 11,
+					order = 12,
 				},
 				minimap = {
 					type = "group",
 					name = "Minimap icon",
 					inline = true,
-					order = 12,
+					order = 13,
 					args = {
 						hide = {
 							type = "toggle",

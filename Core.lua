@@ -13,6 +13,7 @@ local defaults = {
 		font = "Friz Quadrata TT",
 		fontSize = 10,
 		healthFormat = "percent",
+		healthColorMode = "class",
 		showPowerBar = true,
 		rangeSpell = "Rejuvenation",
 		minimap = {
