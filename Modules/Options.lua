@@ -1,4 +1,5 @@
 local addonName = "RaidUI"
+local profileOptionsName = addonName .. "_Profiles"
 local RaidUI = _G[addonName]
 
 local function getOption(info)
@@ -122,10 +123,12 @@ function RaidUI:CreateOptions()
 
 	local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
 	LibStub("LibDualSpec-1.0"):EnhanceOptions(profiles, self.db)
-	options.args.profiles = profiles
 
-	LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName, options)
+	local config = LibStub("AceConfig-3.0")
+	config:RegisterOptionsTable(addonName, options)
+	config:RegisterOptionsTable(profileOptionsName, profiles)
+
 	local dialog = LibStub("AceConfigDialog-3.0")
 	dialog:AddToBlizOptions(addonName, addonName)
-	dialog:AddToBlizOptions(addonName, "Profiles", addonName, "profiles")
+	dialog:AddToBlizOptions(profileOptionsName, "Profiles", addonName)
 end
