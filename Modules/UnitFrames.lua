@@ -1,6 +1,6 @@
 local addonName = "RaidUI"
 local RaidUI = _G[addonName]
-local SpellRange = LibStub("LibSpellRange-1.0")
+local SpellRange = LibStub("SpellRange-1.0")
 local LSM = LibStub("LibSharedMedia-3.0")
 
 local backdrop = {
@@ -65,14 +65,18 @@ function RaidUI:ConfigureUnitFrame(frame)
 	frame.absorbs:SetPoint("BOTTOMLEFT", frame.health, "BOTTOMLEFT")
 	frame.absorbs:SetStatusBarColor(0.95, 0.85, 0.25, 0.65)
 
-	frame.nameText = frame:CreateFontString(nil, "OVERLAY")
+	frame.textOverlay = CreateFrame("Frame", nil, frame)
+	frame.textOverlay:SetAllPoints(frame)
+	frame.textOverlay:SetFrameLevel(frame:GetFrameLevel() + 5)
+
+	frame.nameText = frame.textOverlay:CreateFontString(nil, "OVERLAY")
 	frame.nameText:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -3)
 	frame.nameText:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -3)
 	frame.nameText:SetJustifyH("LEFT")
 	frame.nameText:SetWordWrap(false)
 	frame.nameText:SetTextColor(1, 1, 1, 1)
 
-	frame.healthText = frame:CreateFontString(nil, "OVERLAY")
+	frame.healthText = frame.textOverlay:CreateFontString(nil, "OVERLAY")
 	frame.healthText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 5)
 	frame.healthText:SetJustifyH("RIGHT")
 	frame.healthText:SetTextColor(1, 1, 1, 0.9)
@@ -107,7 +111,7 @@ function RaidUI:UpdateUnitFrame(frame)
 	if not frame.raidUIConfigured then
 		return
 	end
-	local unit = frame.unit
+	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
 		frame.nameText:SetText("")
 		frame.healthText:SetText("")
@@ -166,7 +170,7 @@ function RaidUI:UpdateUnitRange(frame, elapsed)
 	end
 	frame.rangeElapsed = 0
 
-	local unit = frame.unit
+	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
 		frame:SetAlpha(1)
 		return

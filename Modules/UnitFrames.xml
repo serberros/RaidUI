@@ -1,10 +1,10 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Button name="RaidUIUnitButtonTemplate" virtual="true" inherits="SecureUnitButtonTemplate">
 		<Scripts>
-			<OnLoad>RaidUI:ConfigureUnitFrame(self)</OnLoad>
-			<OnAttributeChanged>if name == "unit" then RaidUI:UpdateUnitFrame(self) end</OnAttributeChanged>
-			<OnEvent>RaidUI:UpdateUnitFrame(self)</OnEvent>
-			<OnUpdate>RaidUI:UpdateUnitRange(self, elapsed)</OnUpdate>
+			<OnLoad inherit="append">RaidUI:ConfigureUnitFrame(self)</OnLoad>
+			<OnAttributeChanged inherit="append">if name == "unit" then RaidUI:UpdateUnitFrame(self) end</OnAttributeChanged>
+			<OnEvent inherit="append">RaidUI:UpdateUnitFrame(self)</OnEvent>
+			<OnUpdate inherit="append">RaidUI:UpdateUnitRange(self, elapsed)</OnUpdate>
 		</Scripts>
 	</Button>
 </Ui>
