@@ -473,6 +473,7 @@ function RaidUI:CreateTestFrames()
 		frame.raidUIPreviewIndex = index
 		self.testFrames[index] = frame
 		self:ConfigureUnitFrame(frame)
+		frame:Show()
 	end
 end
 
