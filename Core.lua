@@ -9,6 +9,13 @@ local defaults = {
 		height = 38,
 		spacing = 4,
 		growth = "DOWN",
+		unlockFrames = false,
+		maxColumns = 8,
+		unitsPerColumn = 5,
+		horizontalSpacing = 4,
+		verticalSpacing = 4,
+		growthDirection = "DOWN_RIGHT",
+		testMode = false,
 		texture = "Blizzard",
 		font = "Friz Quadrata TT",
 		fontSize = 10,
@@ -16,6 +23,11 @@ local defaults = {
 		healthColorMode = "class",
 		showPowerBar = true,
 		rangeSpell = "Rejuvenation",
+		anchor = {
+			point = "CENTER",
+			x = -220,
+			y = 0,
+		},
 		minimap = {
 			hide = false,
 		},
@@ -47,6 +59,8 @@ function RaidUI:OnInitialize()
 	self.db.RegisterCallback(self, "OnProfileCopied", "Refresh")
 	self.db.RegisterCallback(self, "OnProfileReset", "Refresh")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnCombatEnded")
+	self:RegisterEvent("PARTY_MEMBERS_CHANGED", "OnGroupRosterChanged")
+	self:RegisterEvent("RAID_ROSTER_UPDATE", "OnGroupRosterChanged")
 end
 
 function RaidUI:OnEnable()
@@ -71,6 +85,12 @@ function RaidUI:Refresh()
 	end
 	if self.minimapButton then
 		LibStub("LibDBIcon-1.0"):Refresh(addonName, self.db.profile.minimap)
+	end
+end
+
+function RaidUI:OnGroupRosterChanged()
+	if self.partyHeader then
+		self:UpdateHeaders()
 	end
 end
 
