@@ -2,6 +2,11 @@ local addonName = "RaidUI"
 local RaidUI = _G[addonName]
 local SpellRange = LibStub("SpellRange-1.0")
 local LSM = LibStub("LibSharedMedia-3.0")
+local classColors = RAID_CLASS_COLORS
+local powerBarColors = PowerBarColor
+local defaultHealthColor = { r = 0.18, g = 0.68, b = 0.24 }
+local childFrames = {}
+local wipeTable = wipe
 
 local backdrop = {
 	bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -10,6 +15,39 @@ local backdrop = {
 	edgeSize = 1,
 	insets = { left = 1, right = 1, top = 1, bottom = 1 },
 }
+
+local function formatCompactNumber(value)
+	local magnitude = math.abs(value)
+	local suffix, divisor
+	if magnitude >= 1000000 then
+		suffix, divisor = "M", 1000000
+	elseif magnitude >= 1000 then
+		suffix, divisor = "k", 1000
+	else
+		return string.format("%.0f", value)
+	end
+
+	local rounded = math.floor(magnitude / divisor * 10 + 0.5) / 10
+	if suffix == "k" and rounded >= 1000 then
+		suffix, divisor = "M", 1000000
+		rounded = math.floor(magnitude / divisor * 10 + 0.5) / 10
+	end
+	local sign = value < 0 and "-" or ""
+	if rounded >= 100 or rounded == math.floor(rounded) then
+		return string.format("%s%.0f%s", sign, rounded, suffix)
+	end
+	return string.format("%s%.1f%s", sign, rounded, suffix)
+end
+
+local function updateFrameAlpha(frame)
+	if frame.isUnavailable then
+		frame:SetAlpha(0.55)
+	elseif frame.isOutOfRange then
+		frame:SetAlpha(0.45)
+	else
+		frame:SetAlpha(1)
+	end
+end
 
 local function createStatusBar(parent, layer)
 	local bar = CreateFrame("StatusBar", nil, parent)
@@ -38,6 +76,10 @@ function RaidUI:ConfigureUnitFrame(frame)
 	frame:RegisterEvent("UNIT_MAXHEALTH")
 	frame:RegisterEvent("UNIT_POWER")
 	frame:RegisterEvent("UNIT_MAXPOWER")
+	frame:RegisterEvent("UNIT_DISPLAYPOWER")
+	frame:RegisterEvent("UNIT_CONNECTION")
+	frame:RegisterEvent("UNIT_FLAGS")
+	frame:RegisterEvent("UNIT_NAME_UPDATE")
 	frame:RegisterEvent("UNIT_HEAL_PREDICTION")
 	frame:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
 	frame:RegisterEvent("UNIT_AURA")
@@ -48,6 +90,10 @@ function RaidUI:ConfigureUnitFrame(frame)
 	frame.health:SetStatusBarColor(0.18, 0.68, 0.24, 1)
 	frame.health:SetMinMaxValues(0, 1)
 	frame.health:SetValue(1)
+	frame.healthBackground = frame.health:CreateTexture(nil, "BACKGROUND")
+	frame.healthBackground:SetAllPoints(frame.health)
+	frame.healthBackground:SetTexture("Interface\\Buttons\\WHITE8X8")
+	frame.healthBackground:SetVertexColor(0.04, 0.04, 0.04, 1)
 
 	frame.power = createStatusBar(frame, 2)
 	frame.power:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
@@ -117,10 +163,20 @@ function RaidUI:UpdateUnitFrame(frame)
 		frame.healthText:SetText("")
 		frame.health:SetValue(0)
 		frame.power:SetValue(0)
+		frame.power:SetAlpha(0)
+		frame.powerVisible = nil
 		frame.incomingHeals:SetValue(0)
 		frame.absorbs:SetValue(0)
+		frame.isUnavailable = false
+		frame.isOutOfRange = false
+		updateFrameAlpha(frame)
 		return
 	end
+
+	local connected = UnitIsConnected(unit)
+	local deadOrGhost = UnitIsDeadOrGhost(unit)
+	local unavailable = not connected or deadOrGhost
+	frame.isUnavailable = unavailable
 
 	local health = UnitHealth(unit) or 0
 	local maxHealth = UnitHealthMax(unit) or 1
@@ -130,13 +186,58 @@ function RaidUI:UpdateUnitFrame(frame)
 	frame.health:SetMinMaxValues(0, maxHealth)
 	frame.health:SetValue(health)
 
-	local power = UnitPower(unit) or 0
-	local maxPower = UnitPowerMax(unit) or 1
-	if maxPower < 1 then
-		maxPower = 1
+	local powerType, powerToken = UnitPowerType(unit)
+	local power = UnitPower(unit, powerType) or 0
+	local maxPower = UnitPowerMax(unit, powerType) or 0
+	local showPower = self.db.profile.showPowerBar ~= false and maxPower > 0
+	if frame.powerVisible ~= showPower then
+		frame.powerVisible = showPower
+		frame.power:SetAlpha(showPower and 1 or 0)
+		frame.health:ClearAllPoints()
+		frame.health:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
+		frame.health:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, showPower and 5 or 1)
 	end
-	frame.power:SetMinMaxValues(0, maxPower)
-	frame.power:SetValue(power)
+
+	if maxPower > 0 then
+		frame.power:SetMinMaxValues(0, maxPower)
+		frame.power:SetValue(power)
+	else
+		frame.power:SetMinMaxValues(0, 1)
+		frame.power:SetValue(0)
+	end
+
+	local _, class = UnitClass(unit)
+	local classColor = classColors and classColors[class] or defaultHealthColor
+	local powerColor = powerBarColors and (powerBarColors[powerType] or powerBarColors[powerToken])
+	if unavailable then
+		frame.health:SetStatusBarColor(0.45, 0.45, 0.45, 1)
+		frame.power:SetStatusBarColor(0.45, 0.45, 0.45, 1)
+	else
+		frame.health:SetStatusBarColor(classColor.r, classColor.g, classColor.b, 1)
+		if powerColor then
+			frame.power:SetStatusBarColor(powerColor.r, powerColor.g, powerColor.b, 1)
+		else
+			frame.power:SetStatusBarColor(0.35, 0.55, 0.9, 1)
+		end
+	end
+
+	local healthFormat = self.db.profile.healthFormat
+	if not connected then
+		frame.healthText:SetText("Offline")
+	elseif UnitIsGhost(unit) then
+		frame.healthText:SetText("Ghost")
+	elseif deadOrGhost then
+		frame.healthText:SetText("Dead")
+	elseif healthFormat == "current" then
+		frame.healthText:SetText(formatCompactNumber(health))
+	elseif healthFormat == "missing" then
+		frame.healthText:SetText(formatCompactNumber(-math.max(0, maxHealth - health)))
+	elseif healthFormat == "hidden" then
+		frame.healthText:SetText("")
+	else
+		frame.healthText:SetText(math.floor(health / maxHealth * 100 + 0.5) .. "%")
+	end
+	updateFrameAlpha(frame)
 
 	local incoming = UnitGetIncomingHeals(unit) or 0
 	local missingHealth = math.max(0, maxHealth - health)
@@ -160,7 +261,6 @@ function RaidUI:UpdateUnitFrame(frame)
 
 	local name = UnitName(unit) or ""
 	frame.nameText:SetText(name)
-	frame.healthText:SetText(health > 0 and math.floor(health / maxHealth * 100 + 0.5) .. "%" or "")
 end
 
 function RaidUI:UpdateUnitRange(frame, elapsed)
@@ -172,33 +272,35 @@ function RaidUI:UpdateUnitRange(frame, elapsed)
 
 	local unit = frame.unit or frame:GetAttribute("unit")
 	if not unit or not UnitExists(unit) then
-		frame:SetAlpha(1)
+		frame.isOutOfRange = false
+		updateFrameAlpha(frame)
 		return
 	end
 	local range = SpellRange.IsSpellInRange(self.db.profile.rangeSpell, unit)
-	if range == 0 then
-		frame:SetAlpha(0.45)
-	else
-		frame:SetAlpha(1)
+	frame.isOutOfRange = range == 0
+	updateFrameAlpha(frame)
+end
+
+local function updateHeaderUnitFrames(addon, header)
+	wipeTable(childFrames)
+	local childCount = select("#", header:GetChildren())
+	for childIndex = 1, childCount do
+		childFrames[childIndex] = select(childIndex, header:GetChildren())
+	end
+	for childIndex = 1, childCount do
+		local child = childFrames[childIndex]
+		if child.raidUIPendingSize and not InCombatLockdown() then
+			child:SetSize(addon.db.profile.width, addon.db.profile.height)
+			child.raidUIPendingSize = nil
+		end
+		addon:ApplyUnitFrameSettings(child)
 	end
 end
 
 function RaidUI:UpdateAllUnitFrames()
-	if not self.partyHeader then
-		return
-	end
-	local headers = { self.partyHeader, self.raidHeader }
-	for headerIndex = 1, #headers do
-		local header = headers[headerIndex]
-		local children = { header:GetChildren() }
-		for childIndex = 1, #children do
-			local child = children[childIndex]
-			if child.raidUIPendingSize and not InCombatLockdown() then
-				child:SetSize(self.db.profile.width, self.db.profile.height)
-				child.raidUIPendingSize = nil
-			end
-			self:ApplyUnitFrameSettings(child)
-		end
+	if self.partyHeader then
+		updateHeaderUnitFrames(self, self.partyHeader)
+		updateHeaderUnitFrames(self, self.raidHeader)
 	end
 end
 
@@ -211,9 +313,8 @@ function RaidUI:UpdateHeaders()
 	local profile = self.db.profile
 	local growthY = profile.growth == "UP" and "UP" or "DOWN"
 	local yOffset = growthY == "UP" and profile.spacing or -profile.spacing
-	local headers = { self.partyHeader, self.raidHeader }
-	for index = 1, #headers do
-		local header = headers[index]
+	for index = 1, 2 do
+		local header = index == 1 and self.partyHeader or self.raidHeader
 		header:SetAttribute("point", "TOP")
 		header:SetAttribute("xOffset", 0)
 		header:SetAttribute("yOffset", yOffset)
